@@ -2,7 +2,11 @@
 
 Siteler sık değiştiği için exe'ye gömülü yt-dlp birkaç haftada eskir. Yeni sürüm indirilir,
 SHA-256 ile doğrulanır, ayrı bir süreçte gerçekten açılabildiği denenir ve ancak o zaman
-etkin pakete dönüştürülür. Yeni sürüm bir sonraki açılışta devreye girer.
+etkin paket olarak işaretlenir. Yeni sürüm bir sonraki açılışta devreye girer.
+
+Her sürüm kendi dosyasına yazılır (yt-dlp-<sürüm>.zip). Çalışan uygulamanın yüklediği paketin
+üzerine yazmak, zip içinden sonradan yüklenen modülleri "bad local file header" hatasıyla
+bozar; eski dosyalar yalnız hiçbir süreç kullanmıyorken, sonraki açılışta silinir.
 """
 
 import hashlib
@@ -96,9 +100,36 @@ def probe_package(path: str) -> str:
     return version[0]
 
 
+def package_name(version: str) -> str:
+    safe = "".join(c for c in version if c.isalnum() or c in ".-_") or "yeni"
+    return f"yt-dlp-{safe}.zip"
+
+
+def cleanup(state: dict | None = None) -> None:
+    """Etkin olmayan ve bu süreçte yüklü olmayan eski paketleri siler."""
+    folder = ytdlp_loader.ytdlp_dir()
+    state = load_state() if state is None else state
+    keep = {state.get("active")}
+    if ytdlp_loader.LOADED:
+        keep.add(os.path.basename(ytdlp_loader.LOADED))
+    if not state.get("active"):
+        keep.add(ytdlp_loader.LEGACY_NAME)  # eski düzen: yt-dlp.zip hâlâ etkin paket
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return
+    for name in names:
+        if name.endswith(".zip") and name.startswith("yt-dlp") and name not in keep:
+            try:
+                os.remove(folder / name)
+            except OSError:
+                pass  # başka bir süreç kullanıyorsa sonraki açılışta silinir
+
+
 def check_and_update(current_version: str, force: bool = False) -> str | None:
     """Gerekirse günceller. İndirilen yeni sürümü döndürür, gerek yoksa None."""
     state = load_state()
+    cleanup(state)
     now = time.time()
     if not force and now - state.get("last_check", 0) < CHECK_INTERVAL:
         return None
@@ -120,12 +151,15 @@ def check_and_update(current_version: str, force: bool = False) -> str | None:
 
     target_dir = ytdlp_loader.ytdlp_dir()
     target_dir.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix="yt-dlp-", suffix=".zip", dir=target_dir)
+    fd, tmp = tempfile.mkstemp(prefix="indiriliyor-", suffix=".tmp", dir=target_dir)
     with os.fdopen(fd, "wb") as f:
         f.write(data)
     try:
         probed = probe_package(tmp)
-        os.replace(tmp, ytdlp_loader.active_zip())
+        target = target_dir / package_name(probed)
+        loaded = ytdlp_loader.LOADED and os.path.normcase(ytdlp_loader.LOADED) == os.path.normcase(str(target))
+        if not loaded:  # bu süreçte yüklü dosyanın üzerine yazma
+            os.replace(tmp, target)
     except UpdateError:
         state["rejected"] = latest  # aynı bozuk sürümü her gün indirmeyelim
         save_state(state)
@@ -133,6 +167,6 @@ def check_and_update(current_version: str, force: bool = False) -> str | None:
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
-    state.update({"installed": probed, "installed_at": now})
+    state.update({"installed": probed, "installed_at": now, "active": target.name})
     save_state(state)
     return probed

@@ -5,6 +5,7 @@ doğrulanmış bir yt-dlp paketi (resmi zipapp) varsa sys.path'in başına eklen
 sessizce gömülü sürüme dönülür, uygulama hiçbir durumda yt-dlp yüzünden açılmaz hale gelmez.
 """
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -17,8 +18,22 @@ def ytdlp_dir() -> Path:
     return Path(base) / "VideoIndirici" / "yt-dlp"
 
 
+LEGACY_NAME = "yt-dlp.zip"
+LOADED = None  # bu süreçte gerçekten yüklenen paketin yolu (yüklenmediyse None)
+
+
 def active_zip() -> Path:
-    return ytdlp_dir() / "yt-dlp.zip"
+    """Etkin paket. Her sürüm kendi adıyla durur (yt-dlp-2026.12.12.zip); hangisinin etkin
+    olduğu state.json'da yazılıdır. Çalışan bir süreç paketini zip içinden tembelce okuduğu için
+    yüklenmiş bir dosyanın üzerine asla yazılmaz."""
+    folder = ytdlp_dir()
+    try:
+        name = json.loads((folder / "state.json").read_text(encoding="utf-8")).get("active")
+    except (OSError, ValueError, AttributeError):
+        name = None
+    if isinstance(name, str) and name == os.path.basename(name) and (folder / name).is_file():
+        return folder / name
+    return folder / LEGACY_NAME
 
 
 def _purge():
@@ -29,6 +44,7 @@ def _purge():
 
 def activate(zip_path=None) -> str:
     """Paketi yüklemeyi dener. Kullanılan kaynağı döndürür: 'updated' ya da 'bundled'."""
+    global LOADED
     path = str(zip_path or os.environ.get(ENV_OVERRIDE) or active_zip())
     if not os.path.isfile(path):
         return "bundled"
@@ -42,6 +58,7 @@ def activate(zip_path=None) -> str:
         import yt_dlp.version  # noqa: F401
         if not getattr(yt_dlp, "__file__", "").startswith(path):
             raise ImportError("paket yerine başka bir yt_dlp yüklendi")
+        LOADED = os.path.abspath(path)
         return "updated"
     except Exception:
         # Bozuk ya da bu exe'de eksik modül isteyen sürüm: gömülü sürüme dön.

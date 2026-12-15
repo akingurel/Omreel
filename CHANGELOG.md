@@ -4,6 +4,11 @@ Omreel'deki önemli değişiklikler bu dosyada tutulur. Biçim [Keep a Changelog
 
 ## [Yayımlanmadı]
 
+## [0.6.2] - 2026-12-15
+
+### Düzeltilenler
+- Uygulama açıkken yt-dlp kendini güncellediğinde indirmeler "bad local file header" hatasıyla duruyordu. Güncelleme çalışan paketin üzerine yazıyordu; artık her sürüm ayrı bir dosyaya iniyor, eski paket yalnız kullanılmadığında siliniyor.
+
 ## [0.6.1] - 2026-12-07
 
 ### Düzeltilenler
@@ -48,7 +53,8 @@ Omreel adıyla ilk sürüm. Uygulama daha önce "Video İndirici" adıyla geliş
 - Adres değişmeden bölüm değişen sitelerde eski bölümün akışı gönderilmiyor.
 - Drive'a yüklemede aynı adlı dosyanın üzerine yazılması ve iptalde silinmesi önlendi.
 
-[Yayımlanmadı]: https://github.com/akingurel/Omreel/compare/v0.6.1...HEAD
+[Yayımlanmadı]: https://github.com/akingurel/Omreel/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/akingurel/Omreel/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/akingurel/Omreel/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/akingurel/Omreel/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/akingurel/Omreel/releases/tag/v0.5.2

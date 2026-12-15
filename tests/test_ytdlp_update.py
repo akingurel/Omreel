@@ -71,5 +71,63 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(source, "bundled")
 
 
+class RunningPackageTests(unittest.TestCase):
+    """Güncelleme, çalışan sürecin yüklediği paketin üzerine yazmamalı."""
+
+    def setUp(self):
+        import json
+        import ytdlp_loader
+        self.json, self.loader = json, ytdlp_loader
+        self.dir = tempfile.TemporaryDirectory()
+        self.folder = os.path.join(self.dir.name, "VideoIndirici", "yt-dlp")
+        os.makedirs(self.folder)
+        self.old_appdata = os.environ.get("APPDATA")
+        os.environ["APPDATA"] = self.dir.name
+        self.legacy = os.path.join(self.folder, "yt-dlp.zip")
+        with zipfile.ZipFile(self.legacy, "w") as z:
+            z.writestr("yt_dlp/__init__.py", "")
+        self.old_loaded = ytdlp_loader.LOADED
+        ytdlp_loader.LOADED = self.legacy
+        self.saved = (ytdlp_update._get, ytdlp_update.probe_package)
+        import hashlib
+        payload = b"yeni paket"
+        release = {"tag_name": "2099.01.01", "assets": [
+            {"name": "yt-dlp", "browser_download_url": "zip"},
+            {"name": "SHA2-256SUMS", "browser_download_url": "sums"}]}
+        answers = {ytdlp_update.API_LATEST: json.dumps(release).encode(), "zip": payload,
+                   "sums": f"{hashlib.sha256(payload).hexdigest()}  yt-dlp\n".encode()}
+        ytdlp_update._get = lambda url, timeout=30: answers[url]
+        ytdlp_update.probe_package = lambda path: "2099.01.01"
+
+    def tearDown(self):
+        ytdlp_update._get, ytdlp_update.probe_package = self.saved
+        self.loader.LOADED = self.old_loaded
+        if self.old_appdata is None:
+            os.environ.pop("APPDATA", None)
+        else:
+            os.environ["APPDATA"] = self.old_appdata
+        self.dir.cleanup()
+
+    def test_update_does_not_touch_loaded_package(self):
+        before = open(self.legacy, "rb").read()
+        self.assertEqual(ytdlp_update.check_and_update("2026.01.01", force=True), "2099.01.01")
+        self.assertEqual(open(self.legacy, "rb").read(), before)
+        new = os.path.join(self.folder, "yt-dlp-2099.01.01.zip")
+        self.assertEqual(open(new, "rb").read(), b"yeni paket")
+        self.assertEqual(str(self.loader.active_zip()), new)
+        self.assertFalse([n for n in os.listdir(self.folder) if n.endswith(".tmp")])
+
+    def test_cleanup_keeps_loaded_and_active_only(self):
+        ytdlp_update.check_and_update("2026.01.01", force=True)
+        stale = os.path.join(self.folder, "yt-dlp-2020.01.01.zip")
+        open(stale, "wb").close()
+        ytdlp_update.cleanup()
+        self.assertFalse(os.path.exists(stale))
+        self.assertTrue(os.path.exists(self.legacy))  # bu süreç hâlâ kullanıyor
+        self.loader.LOADED = None  # sonraki açılış: eski paket artık yüklü değil
+        ytdlp_update.cleanup()
+        self.assertEqual(sorted(os.listdir(self.folder)), ["state.json", "yt-dlp-2099.01.01.zip"])
+
+
 if __name__ == "__main__":
     unittest.main()
