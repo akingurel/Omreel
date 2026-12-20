@@ -300,6 +300,10 @@ class Core:
         self.lock = threading.Lock()
         self.work = queue.Queue()
         self.window = None
+        self.tray = None
+        self.in_background = False  # pencere kapalı, indirmeler bildirim alanından sürüyor
+        self.background_failed = False
+        self.quitting = False
         self.drive_state = "unknown"
         self.files = {}             # dosya kimliği -> tarama kaydı (yol yalnız burada)
         self.moves = {}             # kuyruk kimliği -> taşınacak yerel yol
@@ -318,6 +322,7 @@ class Core:
     # olaylar
     def raise_window(self):
         """Tarayıcıdan iş gelince pencereyi öne getir (küçültülmüşse geri aç)."""
+        self.leave_background()
         hwnd = own_window(APP_NAME)
         if not hwnd or os.name != "nt":
             return
@@ -523,6 +528,88 @@ class Core:
                                  note="İptal edildi" if cancelled else str(e), speed=0)
             except Exception as e:
                 self.update_item(item_id, status="failed", note=f"Beklenmedik hata: {e}", speed=0)
+            finally:
+                try:
+                    self.background_item_done(item_id)
+                except Exception:
+                    pass  # bildirim sorunu kuyruğu durdurmasın
+
+    # --- Arka planda sürdürme ---------------------------------------------
+    EXIT_DELAY = 20  # son bildirim görülebilsin, peş peşe gelen işler uygulamayı yeniden açtırmasın
+
+    def busy_count(self):
+        return sum(i["status"] in ("queued", "active") for i in list(self.items.values()))
+
+    def busy_text(self):
+        return f"Omreel: {tr_text(f'{self.busy_count()} indirme sürüyor')}"
+
+    def enter_background(self):
+        """Süren iş varsa pencereyi gizleyip bildirim alanına iner. İş yoksa False döner."""
+        if self.quitting or self.tray is None or not self.busy_count():
+            return False
+        if not self.in_background:
+            self.tray.show(self.busy_text())
+            self.in_background, self.background_failed = True, False
+            self.window.hide()
+            self.tray.notify(tr_text("İndirme arka planda sürüyor"),
+                             tr_text("Bitince bildirim gelir. Pencereyi açmak için simgeye tıkla."))
+        return True
+
+    def leave_background(self):
+        if self.in_background:
+            self.in_background = False
+            self.tray.hide()
+            self.window.show()
+
+    def background_item_done(self, item_id):
+        item = self.items.get(item_id)
+        if not self.in_background or not item:
+            return
+        if item["status"] == "done":
+            self.tray.notify(tr_text("İndirme bitti"), item["title"])
+        elif item["status"] == "failed":
+            self.background_failed = True
+            self.tray.notify(tr_text("İndirme tamamlanamadı"), f"{item['title']}\n{tr_text(item['note'])}")
+        if self.busy_count():
+            self.tray.show(self.busy_text())
+        else:
+            self.tray.show("Omreel")
+            threading.Timer(self.EXIT_DELAY, self.exit_if_idle).start()
+
+    def exit_if_idle(self):
+        """Arka planda iş kalmadıysa kapanır. Hata varsa açık kalır: nedeni pencerede görülebilsin."""
+        if self.in_background and not self.background_failed and not self.busy_count():
+            self.quit()
+
+    def quit(self):
+        self.quitting = True
+        self.window.destroy()
+
+    def on_closing(self):
+        if self.enter_background():
+            return False  # pywebview kapanışı iptal eder
+        self.quitting = True
+        self.shutdown()
+        if self.tray:
+            self.tray.hide()
+        return True
+
+    def attach_tray(self):
+        """Pencere göründükten sonra çağrılır."""
+        from tray import Tray
+        import System.Windows.Forms as WinForms
+        form = self.window.native
+
+        def allow_session_end(_sender, args):
+            # Oturum kapanırken arka plana inmek Windows'un kapanmasını engellerdi.
+            if args.Cancel and args.CloseReason == WinForms.CloseReason.WindowsShutDown:
+                self.quitting = True
+                self.shutdown()
+                args.Cancel = False
+
+        form.FormClosing += allow_session_end
+        self.tray = Tray(form, str(RES_DIR / "assets" / "icon.ico"),
+                         on_open=lambda: self.emit("focus"), on_quit=self.quit, busy=self.busy_count)
 
     # --- Dosyalar --------------------------------------------------------
     def files_snapshot(self):
@@ -1010,7 +1097,8 @@ class Api:
         return True
 
     def close(self):
-        self._core.window.destroy()
+        if not self._core.enter_background():
+            self._core.window.destroy()
 
 
 def own_window(title):
@@ -1077,6 +1165,8 @@ def main():
     cfg = bridge.load_config()
     i18n.set_language(cfg.get("language", "tr"))
     url = extract_start_url(sys.argv)
+    if getattr(sys, "frozen", False) and not os.environ.get("VI_PORT"):
+        bridge.register_protocol(sys.executable)
     # Eski bir kopya (ör. önceki sürüm) portu tutuyorsa işleri o alır; önce onu kapat.
     bridge.replace_older_instance()
     if bridge.forward_to_running({"pageUrl": url, "fromProtocol": True} if url else {}, cfg["token"]):
@@ -1095,7 +1185,8 @@ def main():
     )
     core.window = window
     window.events.shown += lambda: threading.Thread(target=style_window, args=(APP_NAME,), daemon=True).start()
-    window.events.closing += core.shutdown
+    window.events.shown += core.attach_tray
+    window.events.closing += core.on_closing
     webview.start(private_mode=True)
 
 

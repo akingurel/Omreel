@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.6.2-F28C38?style=flat-square" alt="Sürüm 0.6.2"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.7.0-F28C38?style=flat-square" alt="Sürüm 0.7.0"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0E1216?style=flat-square&logo=windows11&logoColor=white" alt="Windows 10 ve 11">
   <img src="https://img.shields.io/badge/Python-3.12%2B-0E1216?style=flat-square&logo=python&logoColor=white" alt="Python 3.12 ve üstü">
   <img src="https://img.shields.io/badge/yt--dlp-kendini%20g%C3%BCnceller-0E1216?style=flat-square" alt="yt-dlp kendini günceller">
@@ -136,6 +136,7 @@ Google "bu uygulama doğrulanmadı" uyarısı gösterirse **Gelişmiş**'e tıkl
 | **Shift** + İndir | Sormadan gönderir. Seri numarası önerisi varsa o adla kaydeder. |
 | Eklenti simgesi | Sayfada yakalanan bütün akışları listeler; istediğini seçip indirebilirsin. |
 | Uygulama penceresi | Bağlantıyı sürükle-bırak ya da **Ctrl + V** ile yapıştır. Panoda bir video bağlantısı varsa uygulama onu eklemeyi önerir. |
+| Pencereyi kapatma | İndirme sürüyorsa uygulama bildirim alanında devam eder, bitince haber verip kapanır. Simgeye tıklarsan pencere geri gelir; tamamen kapatmak için sağ tıklayıp **Çık** de. |
 | Alt çubuk | Varsayılan hedef (Bilgisayar / Drive), indirme klasörü ve "eklentiden geleni hemen indir" ayarı. |
 | Ayarlar | Dil, varsayılan kalite ve biçim, indirme klasörü, Drive klasörü ve yt-dlp güncellemesi. |
 | Dosyalar | Satıra çift tıklarsan oynatır. Sil önce onay ister; dosya kalıcı olarak silinmez, Geri Dönüşüm Kutusu'na gider. |
@@ -166,6 +167,7 @@ python -m unittest discover tests       # testleri çalıştır
 | `jobs.py` | Adres seçimi, yt-dlp seçenekleri, çerezler, Drive akışı |
 | `library.py` | Dosyalar ekranı: tarama, seri gruplama, taşıma |
 | `bridge.py` | Eklentiyle uygulama arasındaki yerel köprü |
+| `tray.py` | Pencere kapalıyken bildirim alanı simgesi |
 | `media_meta.py` | Kapak görseli ve videodan alınan vurgu rengi |
 | `ytdlp_loader.py`, `ytdlp_update.py` | yt-dlp'nin kendini güncellemesi |
 | `browser_extension/` | Chrome/Edge eklentisi |

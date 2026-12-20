@@ -4,6 +4,14 @@ Omreel'deki önemli değişiklikler bu dosyada tutulur. Biçim [Keep a Changelog
 
 ## [Yayımlanmadı]
 
+## [0.7.0] - 2026-12-20
+
+### Değişenler
+- İndirme sürerken pencere kapatılınca Omreel artık bildirim alanında çalışmaya devam ediyor. İş bitince bildirim gösterip kendiliğinden kapanıyor; hata olursa nedeni görülebilsin diye açık kalıyor. Simgeye tıklamak pencereyi geri getirir.
+
+### Düzeltilenler
+- Eklenti kapalı uygulamayı açamıyordu: `videoindirici://` kaydı silinmiş eski bir exe'yi gösterebiliyordu. Uygulama bu kaydı artık her açılışta denetleyip onarıyor; hazır `Omreel.exe` indirenlerde de ayrı kurulum gerekmiyor.
+
 ## [0.6.2] - 2026-12-15
 
 ### Düzeltilenler
@@ -53,7 +61,8 @@ Omreel adıyla ilk sürüm. Uygulama daha önce "Video İndirici" adıyla geliş
 - Adres değişmeden bölüm değişen sitelerde eski bölümün akışı gönderilmiyor.
 - Drive'a yüklemede aynı adlı dosyanın üzerine yazılması ve iptalde silinmesi önlendi.
 
-[Yayımlanmadı]: https://github.com/akingurel/Omreel/compare/v0.6.2...HEAD
+[Yayımlanmadı]: https://github.com/akingurel/Omreel/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/akingurel/Omreel/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/akingurel/Omreel/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/akingurel/Omreel/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/akingurel/Omreel/compare/v0.5.2...v0.6.0

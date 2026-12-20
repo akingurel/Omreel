@@ -240,6 +240,36 @@ def replace_older_instance(port: int = DEFAULT_PORT, own: str = VERSION, wait: f
     return False
 
 
+PROTOCOL_KEY = r"Software\Classes\videoindirici"
+
+
+def register_protocol(exe: str, key: str = PROTOCOL_KEY) -> bool:
+    """videoindirici:// bağlantılarını bu exe'ye yönlendirir; eklenti kapalı uygulamayı böyle açar.
+
+    Her açılışta denetlenir: exe taşınır ya da eski kopya silinirse kayıt olmayan bir dosyayı
+    gösterir ve eklenti uygulamayı açamaz. Kayıt değiştiyse True döner.
+    """
+    if os.name != "nt":
+        return False
+    import winreg
+    command = f'"{exe}" "%1"'
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key + r"\shell\open\command") as k:
+            if winreg.QueryValueEx(k, "")[0] == command:
+                return False
+    except OSError:
+        pass
+    try:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as k:
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "URL:Omreel Protocol")
+            winreg.SetValueEx(k, "URL Protocol", 0, winreg.REG_SZ, "")
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key + r"\shell\open\command") as k:
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, command)
+    except OSError:
+        return False
+    return True
+
+
 def forward_to_running(payload: dict, token: str, port: int = DEFAULT_PORT) -> bool:
     """Çalışan kopyaya iş iletir. payload boşsa yalnız pencereyi öne getirmek için ping atar."""
     if not ping(port):

@@ -67,6 +67,15 @@ EXACT = {
     "Akış MKV'ye çevrilemedi (ffmpeg).": "Couldn't convert the stream to MKV (ffmpeg).",
     "Uygulama işi alamadı": "The app couldn't accept the job",
     "Panoda bir bağlantı yok.": "There's no link on the clipboard.",
+    # bildirim alanı
+    "Omreel'i aç": "Open Omreel",
+    "Çık": "Quit",
+    "Süren indirmeler iptal olur. Omreel kapatılsın mı?": "Downloads in progress will be cancelled. Quit Omreel?",
+    "İndirme arka planda sürüyor": "Still downloading in the background",
+    "Bitince bildirim gelir. Pencereyi açmak için simgeye tıkla.":
+        "You'll get a notification when it's done. Click the icon to open the window.",
+    "İndirme bitti": "Download finished",
+    "İndirme tamamlanamadı": "Download failed",
 }
 
 # Ön ek + dinamik ayrıntı biçimindeki mesajlar: "Ön ek: ayrıntı"
@@ -82,6 +91,7 @@ PREFIXES = [
 ]
 
 PATTERNS = [
+    (re.compile(r"^(\d+) indirme sürüyor$"), r"\1 in progress"),
     (re.compile(r"^(\S+ \S+) aktarıldı$"), r"\1 transferred"),
     (re.compile(r"^(\d+(?:[.,]\d+)?)p'ye kadar$"), r"Up to \1p"),
     (re.compile(r"^Yalnız ses, (\w+)$"), r"Audio only, \1"),

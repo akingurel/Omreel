@@ -1,4 +1,5 @@
 import json
+import os
 import socket
 import unittest
 import urllib.error
@@ -92,10 +93,6 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.jobs[-1]["pageUrl"], "https://a.test")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class OlderInstanceTests(unittest.TestCase):
     def test_legacy_and_missing_versions_are_older(self):
         self.assertTrue(bridge.is_older("2.0.0", "0.6.0"))
@@ -109,3 +106,28 @@ class OlderInstanceTests(unittest.TestCase):
 
     def test_running_version_none_when_nothing_listens(self):
         self.assertIsNone(bridge.running_version(free_port(), timeout=0.3))
+
+
+@unittest.skipUnless(os.name == "nt", "Windows kayıt defteri")
+class ProtocolTests(unittest.TestCase):
+    KEY = r"Software\Classes\omreel-test-protokol"
+
+    def tearDown(self):
+        import winreg
+        for sub in (r"\shell\open\command", r"\shell\open", r"\shell", ""):
+            try:
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, self.KEY + sub)
+            except OSError:
+                pass
+
+    def test_stale_path_is_repaired(self):
+        import winreg
+        self.assertTrue(bridge.register_protocol(r"C:\eski\VideoIndirici.exe", self.KEY))
+        self.assertTrue(bridge.register_protocol(r"C:\yeni\Omreel.exe", self.KEY))
+        self.assertFalse(bridge.register_protocol(r"C:\yeni\Omreel.exe", self.KEY))
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, self.KEY + r"\shell\open\command") as k:
+            self.assertEqual(winreg.QueryValueEx(k, "")[0], '"C:\\yeni\\Omreel.exe" "%1"')
+
+
+if __name__ == "__main__":
+    unittest.main()

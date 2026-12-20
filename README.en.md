@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.6.2-F28C38?style=flat-square" alt="Version 0.6.2"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.0-F28C38?style=flat-square" alt="Version 0.7.0"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0E1216?style=flat-square&logo=windows11&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Python-3.12%2B-0E1216?style=flat-square&logo=python&logoColor=white" alt="Python 3.12 or newer">
   <img src="https://img.shields.io/badge/yt--dlp-self--updating-0E1216?style=flat-square" alt="yt-dlp updates itself">
@@ -138,6 +138,7 @@ If Google warns that the app isn't verified, click **Advanced** and continue; th
 | **Shift** + Download | Sends without asking. If there's a series number suggestion, that name is used. |
 | Extension icon | Lists every stream captured on the page, so you can pick the one you want. |
 | App window | Drag and drop a link, or paste it with **Ctrl + V**. If your clipboard holds a video link, the app offers to add it. |
+| Closing the window | If a download is running, the app carries on in the notification area, then notifies you and quits when it's done. Click the icon to bring the window back; to quit completely, right-click it and choose **Quit**. |
 | Status bar | Default target (PC / Drive), download folder, and "start downloads from the extension right away". |
 | Settings | Language, default quality and format, download folder, Drive folder and yt-dlp updates. |
 | Files view | Double-click a row to play it. Delete asks for confirmation; files go to the Recycle Bin and are never deleted permanently. |
@@ -168,6 +169,7 @@ python -m unittest discover tests       # run the tests
 | `jobs.py` | URL selection, yt-dlp options, cookies, Drive streaming |
 | `library.py` | Files view: scanning, series grouping, moving |
 | `bridge.py` | Local bridge between the extension and the app |
+| `tray.py` | Notification area icon while the window is closed |
 | `media_meta.py` | Cover art and the accent colour taken from the video |
 | `ytdlp_loader.py`, `ytdlp_update.py` | yt-dlp self-updating |
 | `browser_extension/` | Chrome/Edge extension |
