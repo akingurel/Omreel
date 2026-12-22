@@ -4,6 +4,11 @@ Omreel'deki önemli değişiklikler bu dosyada tutulur. Biçim [Keep a Changelog
 
 ## [Yayımlanmadı]
 
+## [0.7.1] - 2026-12-22
+
+### Düzeltilenler
+- Uygulamayı eklenti açtığında parçalı (HLS) videoların Drive'a aktarımı "İndirme başladı"da takılıp "Permission denied: '--Frag…'" hatasıyla bitiyordu. Geçici parçalar yazma izni olmayan `System32` klasörüne düşüyordu; artık her iş kendi geçici klasörünü kullanıyor ve bitince siliyor.
+
 ## [0.7.0] - 2026-12-20
 
 ### Değişenler
@@ -61,7 +66,8 @@ Omreel adıyla ilk sürüm. Uygulama daha önce "Video İndirici" adıyla geliş
 - Adres değişmeden bölüm değişen sitelerde eski bölümün akışı gönderilmiyor.
 - Drive'a yüklemede aynı adlı dosyanın üzerine yazılması ve iptalde silinmesi önlendi.
 
-[Yayımlanmadı]: https://github.com/akingurel/Omreel/compare/v0.7.0...HEAD
+[Yayımlanmadı]: https://github.com/akingurel/Omreel/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/akingurel/Omreel/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/akingurel/Omreel/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/akingurel/Omreel/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/akingurel/Omreel/compare/v0.6.0...v0.6.1

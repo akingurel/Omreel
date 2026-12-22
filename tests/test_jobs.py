@@ -287,5 +287,25 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(jobs.parse_progress("baska satir", 60), (None, None))
 
 
+class StreamWorkdirTests(unittest.TestCase):
+    def test_fragments_go_to_private_temp_dir(self):
+        """Uygulama System32'den açılsa da yt-dlp parçaları yazılabilir, işe özel bir klasöre düşer."""
+        seen = {}
+
+        def fake_popen(args, **kwargs):
+            seen["cwd"] = kwargs.get("cwd")
+            with open(os.path.join(seen["cwd"], "--Frag1"), "wb") as f:
+                f.write(b"x")
+            raise OSError("dur")
+
+        with mock.patch("jobs.require_rclone", return_value="rclone"), \
+                mock.patch("jobs.probe", return_value=("https://a.test/v.m3u8", {"title": "v", "ext": "mp4"})), \
+                mock.patch("jobs._delete_partial"), mock.patch("jobs.subprocess.Popen", fake_popen):
+            with self.assertRaises(jobs.JobError):
+                jobs.stream_to_drive(jobs.Job(page_url="https://a.test/v.m3u8"), "r", "f")
+        self.assertNotEqual(os.path.abspath(seen["cwd"]), os.getcwd())
+        self.assertFalse(os.path.exists(seen["cwd"]))
+
+
 if __name__ == "__main__":
     unittest.main()

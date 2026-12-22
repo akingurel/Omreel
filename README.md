@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.7.0-F28C38?style=flat-square" alt="Sürüm 0.7.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.7.1-F28C38?style=flat-square" alt="Sürüm 0.7.1"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0E1216?style=flat-square&logo=windows11&logoColor=white" alt="Windows 10 ve 11">
   <img src="https://img.shields.io/badge/Python-3.12%2B-0E1216?style=flat-square&logo=python&logoColor=white" alt="Python 3.12 ve üstü">
   <img src="https://img.shields.io/badge/yt--dlp-kendini%20g%C3%BCnceller-0E1216?style=flat-square" alt="yt-dlp kendini günceller">

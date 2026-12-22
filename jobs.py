@@ -535,14 +535,24 @@ def kill_all_active() -> None:
         kill_tree(proc)
 
 
+WORKDIR_PREFIX = "vi_parca_"
+
+
 def cleanup_stale_cookie_files() -> None:
-    """Önceki oturumdan (çökme/zorla kapatma) kalmış geçici çerez dosyalarını siler."""
+    """Önceki oturumdan (çökme/zorla kapatma) kalmış geçici çerez dosyalarını ve parça klasörlerini siler."""
     tmp = tempfile.gettempdir()
     try:
         names = os.listdir(tmp)
     except OSError:
         return
     for name in names:
+        if name.startswith(WORKDIR_PREFIX):
+            path = os.path.join(tmp, name)
+            try:
+                if time.time() - os.path.getmtime(path) > 3600:  # süren bir işin klasörüne dokunma
+                    shutil.rmtree(path, ignore_errors=True)
+            except OSError:
+                pass
         if name.startswith("vi_cookies_") and name.endswith(".txt"):
             try:
                 os.remove(os.path.join(tmp, name))
@@ -694,10 +704,13 @@ def stream_to_drive(job: Job, remote: str, folder: str, on_progress=None, cancel
 
     producer = consumer = None
     uploaded = False
+    # yt-dlp stdout'a yazarken HLS parçalarını çalışma klasöründe biriktirir. Uygulamayı tarayıcı
+    # açtığında bu klasör yazılamayan System32'dir; ayrıca aynı ad (--Frag1) işler arasında çakışır.
+    workdir = tempfile.mkdtemp(prefix=WORKDIR_PREFIX)
     try:
         started = time.time()
         producer = _track(subprocess.Popen(
-            args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=CREATE_NO_WINDOW,
+            args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=CREATE_NO_WINDOW, cwd=workdir,
         ))
         consumer = _track(subprocess.Popen(
             # 32 MB parça: istek sayısı ve dakikalık kota tüketimi 8 MB'a göre dörtte bire iner.
@@ -768,6 +781,7 @@ def stream_to_drive(job: Job, remote: str, folder: str, on_progress=None, cancel
             kill_tree(proc)
             with _ACTIVE_LOCK:
                 _ACTIVE.discard(proc)
+        shutil.rmtree(workdir, ignore_errors=True)
         if not uploaded:
             _delete_partial(rclone, temp_dest)
         if cookie_file:
